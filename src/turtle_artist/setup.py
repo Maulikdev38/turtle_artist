@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'shape_server = turtle_artist.shape_server:main',
+            'stats_node = turtle_artist.stats_node:main',
         ],
     },
 )

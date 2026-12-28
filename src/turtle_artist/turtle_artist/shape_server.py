@@ -1,14 +1,13 @@
 import rclpy
 import math
 import time
-from rcl_interfaces.msg import SetParametersResult
 from turtlesim.srv import SetPen
-from std_msgs.msg import String
 from rclpy.node import Node
+from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.action import ActionServer, GoalResponse, CancelResponse
 from rclpy.executors import MultiThreadedExecutor
-from rclpy.callback_groups import ReentrantCallbackGroup
 from geometry_msgs.msg import Twist
+from std_msgs.msg import String
 
 from turtle_artist_interfaces.action import DrawShape
 
@@ -32,7 +31,13 @@ class ShapeServer(Node):
         self.publisher = self.create_publisher(
             Twist,
             '/turtle1/cmd_vel',
-            10
+            50
+        )
+
+        self.shape_publisher = self.create_publisher(
+            String,
+            '/shape_completed',
+            50
         )
 
         self.declare_parameter('linear_speed', 1.0)
@@ -48,7 +53,7 @@ class ShapeServer(Node):
 
         self.previous_colour = None
 
-        self.create_timer(0.1, self.update_pen)
+        self.create_timer(0.1, self.update_pen, callback_group=self.callback_group)
 
     def update_pen(self):
 
@@ -107,10 +112,6 @@ class ShapeServer(Node):
 
         turn_angle = math.radians(360.0 / sides)
 
-        msg = Twist()
-        linear_speed = self.get_parameter('linear_speed').value
-        angular_speed = self.get_parameter('angular_speed').value
-
         feedback_msg = DrawShape.Feedback()
 
         for side in range(sides):
@@ -145,17 +146,11 @@ class ShapeServer(Node):
 
                 feedback_msg.side_number = side + 1
 
-                percentage = (distance_moved / size) * 100
-
-                if percentage > 100.0:
-                    percentage = 100.0
+                percentage = min((distance_moved / size) * 100, 100.0)
 
                 feedback_msg.percent_complete = percentage
 
                 goal_handle.publish_feedback(feedback_msg)
-
-                if distance_moved >= size:
-                    break
 
                 msg = Twist()
                 msg.linear.x = linear_speed
@@ -195,9 +190,6 @@ class ShapeServer(Node):
 
                 angle_turned += angular_speed * dt
 
-                if angle_turned >= turn_angle:
-                    break
-
                 msg = Twist()
                 msg.linear.x = 0.0
                 msg.angular.z = angular_speed
@@ -209,6 +201,11 @@ class ShapeServer(Node):
             self.publisher.publish(msg)
 
         goal_handle.succeed()
+
+        shape_msg = String()
+        shape_msg.data = shape
+
+        self.shape_publisher.publish(shape_msg)
 
         result = DrawShape.Result()
         result.success = True
