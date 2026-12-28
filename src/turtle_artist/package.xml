@@ -7,6 +7,7 @@
   <maintainer email="maulikgpt38@gmail.com">maulik</maintainer>
   <license>MIT</license>
 
+  <depend>tf2_ros</depend>
   <depend>rclpy</depend>
   <depend>geometry_msgs</depend>
   <depend>turtlesim</depend>

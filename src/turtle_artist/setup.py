@@ -26,6 +26,7 @@ setup(
         'console_scripts': [
             'shape_server = turtle_artist.shape_server:main',
             'stats_node = turtle_artist.stats_node:main',
+            'tf2_broadcaster = turtle_artist.tf2_broadcaster:main',
         ],
     },
 )
